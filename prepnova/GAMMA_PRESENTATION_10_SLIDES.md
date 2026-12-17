@@ -227,7 +227,7 @@ We're giving that weapon to 10 million students across India.
 
 🌐 Live Demo: https://prepnova.vercel.app/
 
-💻 GitHub Repository: https://github.com/AadeeshJainB2K/PrepNova
+💻 GitHub Repository: https://github.com/aadeesh-dev/PrepNova
 
 📧 Contact: aadeeshjain15@gmail.com
 

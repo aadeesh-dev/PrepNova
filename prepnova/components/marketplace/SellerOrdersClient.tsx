@@ -5,10 +5,10 @@ import { Package, Calendar, User, MapPin } from "lucide-react";
 import Link from "next/link";
 import { OrderStatusDropdown } from "@/components/marketplace/OrderStatusDropdown";
 import { OrderSearch } from "@/components/marketplace/OrderSearch";
+import type { SellerOrder, OrderItemWithProduct } from "@/lib/types";
 
 interface SellerOrdersClientProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  orders: any[];
+  orders: SellerOrder[];
   isAdminView: boolean;
 }
 
@@ -20,7 +20,7 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
     const matchesOrderId = order.id.toLowerCase().includes(query);
     const matchesCustomer = order.user?.name?.toLowerCase().includes(query) || 
                            order.user?.email?.toLowerCase().includes(query);
-    const matchesProduct = order.orderItems?.some((item: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
+    const matchesProduct = order.orderItems?.some((item: OrderItemWithProduct) =>
       item.product?.name?.toLowerCase().includes(query)
     );
     return matchesOrderId || matchesCustomer || matchesProduct;
@@ -35,7 +35,7 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
             My Orders
           </h1>
           {isAdminView && (
-            <span className="px-3 py-1 text-xs font-medium rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300">
+            <span className="px-3 py-1 text-xs font-medium rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
               Admin View - All Products
             </span>
           )}
@@ -52,7 +52,7 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
 
       {/* Orders List */}
       {orders.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
           <Package className="h-16 w-16 mx-auto text-gray-400 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
             No orders yet
@@ -62,7 +62,7 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
           </p>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
           <Package className="h-16 w-16 mx-auto text-gray-400 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
             No matching orders
@@ -73,35 +73,34 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
         </div>
       ) : (
         <div className="space-y-4">
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {filteredOrders.map((order: any) => (
+          {filteredOrders.map((order: SellerOrder) => (
             <div
               key={order.id}
-              className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+              className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-4 sm:p-6"
             >
               {/* Order Header */}
-              <div className="flex items-start justify-between mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4 pb-4 border-b border-gray-200 dark:border-gray-800">
                 <div>
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
+                    <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100">
                       Order #{order.id.slice(0, 8)}
                     </h3>
                     <OrderStatusDropdown orderId={order.id} currentStatus={order.status} />
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm text-gray-600 dark:text-gray-400">
                     <div className="flex items-center gap-1">
                       <Calendar className="h-4 w-4" />
                       {new Date(order.createdAt).toLocaleDateString('en-GB')}
                     </div>
                     <div className="flex items-center gap-1">
                       <User className="h-4 w-4" />
-                      {order.user?.name || order.user?.email}
+                      <span className="truncate max-w-[150px] sm:max-w-none">{order.user?.name || order.user?.email}</span>
                     </div>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   <p className="text-sm text-gray-600 dark:text-gray-400">{isAdminView ? "Total" : "Your Total"}</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                  <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100">
                     ₹{order.sellerTotal.toLocaleString()}
                   </p>
                 </div>
@@ -112,8 +111,7 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
                 <h4 className="font-medium text-gray-900 dark:text-gray-100">
                   {isAdminView ? "All Products:" : "Your Products:"}
                 </h4>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                {order.orderItems.map((item: any) => (
+                {order.orderItems.map((item: OrderItemWithProduct) => (
                   <div
                     key={item.id}
                     className="flex items-center justify-between py-2 px-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
@@ -121,11 +119,11 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
                     <div className="flex-1">
                       <Link
                         href={`/dashboard/marketplace/${item.product.id}`}
-                        className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400"
+                        className="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400"
                       >
                         {item.product.name}
                       </Link>
-                      {item.product.seller && (
+                      {'seller' in item.product && item.product.seller && (
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                           Sold by: {item.product.seller.name || item.product.seller.email}
                         </p>
@@ -147,9 +145,9 @@ export function SellerOrdersClient({ orders, isAdminView }: SellerOrdersClientPr
               </div>
 
               {/* Shipping Address */}
-              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+              <div className="bg-indigo-50 dark:bg-indigo-500/10 rounded-lg p-4">
                 <div className="flex items-start gap-2">
-                  <MapPin className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5" />
+                  <MapPin className="h-5 w-5 text-indigo-600 dark:text-indigo-400 mt-0.5" />
                   <div>
                     <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-1">
                       Shipping Address

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Package, Clock, CheckCircle, XCircle, Truck } from "lucide-react";
 import Link from "next/link";
 import { OrderSearch } from "@/components/marketplace/OrderSearch";
+import type { OrderWithDetails, OrderItemWithProduct } from "@/lib/types";
 
 const statusConfig = {
   pending: { icon: Clock, color: "text-yellow-600 dark:text-yellow-400", bg: "bg-yellow-50 dark:bg-yellow-900/20", label: "Pending" },
@@ -14,8 +15,7 @@ const statusConfig = {
 };
 
 interface OrdersClientProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  orders: any[];
+  orders: OrderWithDetails[];
 }
 
 export function OrdersClient({ orders }: OrdersClientProps) {
@@ -24,7 +24,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
   const filteredOrders = orders.filter((order) => {
     const query = searchQuery.toLowerCase();
     const matchesOrderId = order.id.toLowerCase().includes(query);
-    const matchesProduct = order.orderItems?.some((item: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
+    const matchesProduct = order.orderItems?.some((item: OrderItemWithProduct) =>
       item.product?.name?.toLowerCase().includes(query)
     );
     const matchesStatus = order.status.toLowerCase().includes(query);
@@ -36,7 +36,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">My Orders</h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-1">
+        <p className="text-gray-500 dark:text-gray-400 mt-1">
           Track and manage your orders
         </p>
       </div>
@@ -48,28 +48,28 @@ export function OrdersClient({ orders }: OrdersClientProps) {
 
       {/* Orders List */}
       {orders.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
           <Package className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-600 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
             No orders yet
           </h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
+          <p className="text-gray-500 dark:text-gray-400 mb-4">
             Start shopping to see your orders here!
           </p>
           <Link
             href="/dashboard/marketplace"
-            className="inline-block px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg"
+            className="inline-block px-6 py-2 text-white rounded-lg bg-indigo-500 hover:bg-indigo-600 transition-colors"
           >
             Browse Products
           </Link>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="text-center py-12 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
           <Package className="h-16 w-16 mx-auto text-gray-400 dark:text-gray-600 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
             No matching orders
           </h3>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-gray-500 dark:text-gray-400">
             Try a different search term
           </p>
         </div>
@@ -83,14 +83,14 @@ export function OrdersClient({ orders }: OrdersClientProps) {
               <Link
                 key={order.id}
                 href={`/dashboard/marketplace/orders/${order.id}`}
-                className="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg transition-shadow"
+                className="block bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6 hover:shadow-lg transition-shadow"
               >
                 <div className="flex items-start justify-between mb-4">
                   <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       Order ID: <span className="font-mono">{order.id.slice(0, 8)}</span>
                     </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       {new Date(order.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'long',
@@ -108,7 +108,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       {order.orderItems?.length || 0} {order.orderItems?.length === 1 ? 'item' : 'items'}
                     </p>
                   </div>

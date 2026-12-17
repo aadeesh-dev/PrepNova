@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getProduct } from "@/lib/marketplace/actions";
 import { updateProduct } from "@/lib/marketplace/admin-actions";
 import { notFound, redirect } from "next/navigation";
@@ -9,11 +11,12 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
-export default async function EditProductPage({
+async function EditProductContent({
   params,
 }: {
   params: Promise<{ productId: string }>;
 }) {
+  await connection();
   const session = await auth();
   if (!session?.user?.email) {
     redirect("/dashboard");
@@ -48,7 +51,7 @@ export default async function EditProductPage({
       {/* Header */}
       <div>
         <Link href="/dashboard/marketplace/admin/products">
-          <Button variant="ghost" className="mb-4 dark:hover:bg-gray-700">
+          <Button variant="ghost" className="mb-4 dark:hover:bg-gray-800">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Products
           </Button>
@@ -62,7 +65,7 @@ export default async function EditProductPage({
       </div>
 
       {/* Form */}
-      <form action={handleUpdate} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <form action={handleUpdate} className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6">
         <div className="space-y-6">
           {/* Product Name */}
           <div>
@@ -74,7 +77,7 @@ export default async function EditProductPage({
               name="name"
               defaultValue={product.name}
               required
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
@@ -88,7 +91,7 @@ export default async function EditProductPage({
               defaultValue={product.description}
               rows={4}
               required
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
@@ -104,7 +107,7 @@ export default async function EditProductPage({
                 defaultValue={product.price}
                 step="0.01"
                 required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <div>
@@ -116,7 +119,7 @@ export default async function EditProductPage({
                 name="stock"
                 defaultValue={product.stock}
                 required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500"
               />
             </div>
           </div>
@@ -132,7 +135,7 @@ export default async function EditProductPage({
               defaultValue={product.image}
               required
               placeholder="https://example.com/image.jpg"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500"
             />
           </div>
 
@@ -145,12 +148,12 @@ export default async function EditProductPage({
               name="category"
               defaultValue={product.category}
               required
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="Heritage & Crafts">Heritage & Crafts</option>
-              <option value="Education & Books">Education & Books</option>
-              <option value="Agriculture & Food">Agriculture & Food</option>
-              <option value="Healthcare & Wellness">Healthcare & Wellness</option>
+              <option value="Heritage & Crafts">Heritage &amp; Crafts</option>
+              <option value="Education & Books">Education &amp; Books</option>
+              <option value="Agriculture & Food">Agriculture &amp; Food</option>
+              <option value="Healthcare & Wellness">Healthcare &amp; Wellness</option>
               <option value="Technology">Technology</option>
               <option value="Other">Other</option>
             </select>
@@ -164,7 +167,7 @@ export default async function EditProductPage({
               id="isActive"
               defaultChecked={product.isActive}
               value="true"
-              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              className="w-4 h-4 text-indigo-600 border-gray-300 dark:border-gray-600 rounded focus:ring-indigo-500"
             />
             <label htmlFor="isActive" className="text-sm font-medium text-gray-700 dark:text-gray-300">
               Product is active and visible in marketplace
@@ -175,12 +178,12 @@ export default async function EditProductPage({
           <div className="flex gap-3 pt-4">
             <Button
               type="submit"
-              className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white"
             >
               Update Product
             </Button>
             <Link href="/dashboard/marketplace/admin/products" className="flex-1">
-              <Button type="button" variant="outline" className="w-full dark:border-gray-600">
+              <Button type="button" variant="outline" className="w-full dark:border-gray-700">
                 Cancel
               </Button>
             </Link>
@@ -188,5 +191,24 @@ export default async function EditProductPage({
         </div>
       </form>
     </div>
+  );
+}
+
+export default function EditProductPage({
+  params,
+}: {
+  params: Promise<{ productId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6 animate-pulse">
+          <div className="h-9 w-48 rounded-xl bg-gray-200 dark:bg-gray-800" />
+          <div className="h-96 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+        </div>
+      }
+    >
+      <EditProductContent params={params} />
+    </Suspense>
   );
 }

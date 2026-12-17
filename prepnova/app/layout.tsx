@@ -1,29 +1,45 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "@/lib/suppress-spline-warnings";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Analytics } from "@vercel/analytics/next";
+import { WebVitalsReporter } from "@/components/web-vitals-reporter";
+import { APP_URL } from "@/lib/site-config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-  adjustFontFallback: false,
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-  adjustFontFallback: false,
+  display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090f" },
+  ],
 };
 
 export const metadata: Metadata = {
-  title: "PrepNova - AI-Powered Exam Preparation Platform",
-  description: "Master your competitive exams with AI-powered mock tests, personalized analytics, and smart rank prediction for JEE, NEET, CLAT, and more",
+  metadataBase: new URL(APP_URL),
+  title: {
+    default: "PrepNova — Free AI & Offline Exam Prep for Rural India",
+    template: "%s | PrepNova",
+  },
+  description:
+    "Built on HackBoiler & 2nd Runner-Up at IIT Delhi AI VidyaSetu 1.0. Free AI mock tests, offline Ollama tutoring, rank prediction, and multi-agent study tools for JEE, NEET, CLAT & rural learners.",
+  authors: [{ name: "Aadeesh Jain", url: "https://github.com/aadeesh-dev" }],
+  creator: "Aadeesh Jain",
 };
 
 export default function RootLayout({
@@ -32,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className="scroll-smooth">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
@@ -44,6 +60,9 @@ export default function RootLayout({
         >
           {children}
         </ThemeProvider>
+        <SpeedInsights />
+        <Analytics />
+        <WebVitalsReporter />
       </body>
     </html>
   );

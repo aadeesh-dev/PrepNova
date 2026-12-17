@@ -55,12 +55,12 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
   const itemTotal = parseFloat(item.product.price) * localQuantity;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+    <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-4">
       <div className="flex gap-4">
         {/* Product Image */}
         <Link
           href={`/dashboard/marketplace/${item.product.id}`}
-          className="relative w-24 h-24 flex-shrink-0 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden"
+          className="relative w-24 h-24 flex-shrink-0 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden"
         >
           <Image
             src={item.product.image}
@@ -74,11 +74,11 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
         <div className="flex-1 min-w-0">
           <Link
             href={`/dashboard/marketplace/${item.product.id}`}
-            className="font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 line-clamp-2"
+            className="font-semibold text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400 line-clamp-2"
           >
             {item.product.name}
           </Link>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             ₹{parseFloat(item.product.price).toLocaleString()} per unit
           </p>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -94,7 +94,7 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
               variant="outline"
               onClick={() => handleQuantityChange(localQuantity - 1)}
               disabled={localQuantity <= 1 || isUpdating}
-              className="h-8 w-8 p-0 dark:border-gray-600"
+              className="h-8 w-8 p-0 border-gray-200 dark:border-gray-700"
             >
               <Minus className="h-4 w-4" />
             </Button>
@@ -106,7 +106,7 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
               variant="outline"
               onClick={() => handleQuantityChange(localQuantity + 1)}
               disabled={localQuantity >= item.product.stock || isUpdating}
-              className="h-8 w-8 p-0 dark:border-gray-600"
+              className="h-8 w-8 p-0 border-gray-200 dark:border-gray-700"
             >
               <Plus className="h-4 w-4" />
             </Button>
@@ -122,7 +122,7 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
             size="sm"
             variant="ghost"
             onClick={handleRemove}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
           >
             <Trash2 className="h-4 w-4 mr-1" />
             Remove

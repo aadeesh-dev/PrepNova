@@ -71,8 +71,8 @@ export function FileAttachment({ attachment, onRemove, isPreview = false }: File
             <Image
               src={attachment.fileUrl}
               alt={attachment.fileName}
-              width={1200}
-              height={800}
+              width={1920}
+              height={1080}
               className="max-w-full max-h-full object-contain"
             />
             <button

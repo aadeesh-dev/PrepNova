@@ -1,97 +1,74 @@
-"use client";
-
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { signIn } from "next-auth/react";
+import Image from "next/image";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { MobileMenu } from "@/components/MobileMenu";
-import { Menu } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode } from "react";
+import { HeaderAuthClientButton } from "@/components/HeaderAuthClientButton";
 
 interface HeaderProps {
-  session: { user?: { name?: string | null } } | null;
+  authSlot?: ReactNode;
 }
 
-export function Header({ session }: HeaderProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
+export function Header({ authSlot = <HeaderAuthClientButton /> }: HeaderProps) {
   return (
-    <header className="fixed top-5 left-0 right-0 z-50 pointer-events-none">
-      <div className="mx-auto max-w-6xl px-4">
-        <div
-          className="
-            pointer-events-auto
-            flex items-center justify-between
-            rounded-2xl
-            bg-black/60
-            backdrop-blur-2xl
-            border border-white/10
-            px-4 sm:px-6 py-3
-            shadow-[0_20px_60px_rgba(0,0,0,0.6)]
-          "
-        >
-          {/* Brand */}
-          <Link
-            href="/"
-            className="text-sm font-medium tracking-wide text-white/90 hover:text-white transition"
-          >
-            PrepNova
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-md border-b border-gray-200 dark:border-zinc-900">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-16">
+          <Link href="/" className="flex items-center space-x-2.5">
+            <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-white/10">
+              <Image
+                src="/logo.png"
+                alt="PrepNova Logo"
+                width={32}
+                height={32}
+                className="object-contain"
+              />
+            </div>
+            <span
+              className="hidden xs:block text-lg sm:text-xl font-bold"
+              style={{
+                background:
+                  "linear-gradient(to right, rgb(var(--accent-rgb)), rgb(var(--accent-lighter-rgb)))",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              PrepNova
+            </span>
           </Link>
 
-          {/* Right controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <ThemeToggle />
-
-            {/* Desktop Login/Dashboard */}
-            <div className="hidden sm:block">
-              {session?.user ? (
-                <Link href="/dashboard">
-                  <Button
-                    size="sm"
-                    className="
-                      rounded-lg
-                      bg-white/10
-                      text-white
-                      hover:bg-white/20
-                      border border-white/10
-                    "
-                  >
-                    Dashboard
-                  </Button>
-                </Link>
-              ) : (
-                <Button
-                  onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-                  size="sm"
-                  className="
-                    rounded-lg
-                    bg-white
-                    text-black
-                    hover:bg-neutral-200
-                  "
-                >
-                  Log in
-                </Button>
-              )}
-            </div>
-
-            {/* Mobile Hamburger Menu */}
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="sm:hidden p-2 rounded-lg hover:bg-white/10 transition"
+          <div className="flex items-center gap-1 sm:gap-2">
+            <nav className="hidden md:flex items-center gap-1">
+              <Link
+                href="/features"
+                className="text-sm font-medium px-3 py-1.5 rounded-md text-gray-600 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-all"
+              >
+                Features
+              </Link>
+              <Link
+                href="/about"
+                className="text-sm font-medium px-3 py-1.5 rounded-md text-gray-600 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-all"
+              >
+                About &amp; Wins
+              </Link>
+              <Link
+                href="/dashboard/mock-tests"
+                className="text-sm font-medium px-3 py-1.5 rounded-md text-gray-600 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-all"
+              >
+                Mock Tests
+              </Link>
+            </nav>
+            <Link
+              href="/about"
+              className="md:hidden text-sm font-medium px-2.5 py-1.5 rounded-md text-gray-600 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-all"
             >
-              <Menu className="h-5 w-5 text-white" />
-            </button>
+              About
+            </Link>
+            <ThemeToggle />
+            {authSlot}
           </div>
         </div>
       </div>
-
-      {/* Mobile Menu Drawer */}
-      <MobileMenu
-        isOpen={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        session={session}
-      />
     </header>
   );
 }

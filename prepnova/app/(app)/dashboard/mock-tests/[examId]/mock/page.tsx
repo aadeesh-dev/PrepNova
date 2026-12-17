@@ -109,15 +109,21 @@ export default function MockTestConfigPage({ params }: { params: Promise<{ examI
       </Link>
 
       {/* Header */}
-      <div className="rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 p-8 text-white shadow-lg">
-        <div className="flex items-center gap-3 mb-4">
-          <Brain className="h-12 w-12" />
+      <div className="rounded-3xl bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/70 dark:from-[#0f1326] dark:via-[#111226] dark:to-[#0c1b1d] border border-blue-200/70 dark:border-white/[0.09] p-8 shadow-sm">
+        <div className="flex items-center gap-4 mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center">
+            <Brain className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+          </div>
           <div>
-            <h1 className="text-4xl font-bold">Infinite Mock Test</h1>
-            <p className="text-xl text-purple-100 mt-1">{exam.fullName}</p>
+            <h1 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white">
+              Infinite Mock Test
+            </h1>
+            <p className="text-base sm:text-lg font-medium text-blue-600 dark:text-blue-400 mt-0.5">
+              {exam.fullName}
+            </p>
           </div>
         </div>
-        <p className="mt-4 text-purple-100 max-w-3xl">
+        <p className="mt-3 text-sm sm:text-base text-gray-600 dark:text-zinc-300 max-w-3xl">
           Practice with unlimited AI-generated questions that never run out. Each question is unique and tailored to your exam pattern.
         </p>
       </div>
@@ -297,7 +303,7 @@ export default function MockTestConfigPage({ params }: { params: Promise<{ examI
           <button
             onClick={handleStartTest}
             disabled={isCreating}
-            className="w-full rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 px-8 py-4 text-lg font-semibold text-white hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-8 py-4 text-lg font-semibold text-white hover:opacity-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isCreating ? "Creating Test..." : "Start Infinite Mock Test →"}
           </button>

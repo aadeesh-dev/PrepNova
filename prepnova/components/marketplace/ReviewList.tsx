@@ -48,7 +48,7 @@ export function ReviewList({ reviews, currentUserId }: ReviewListProps) {
 
   if (reviews.length === 0) {
     return (
-      <div className="text-center py-8 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+      <div className="text-center py-8 bg-indigo-50 dark:bg-indigo-500/10 rounded-lg">
         <p className="text-gray-600 dark:text-gray-400">
           No reviews yet. Be the first to review this product!
         </p>
@@ -61,7 +61,7 @@ export function ReviewList({ reviews, currentUserId }: ReviewListProps) {
       {reviews.map((review) => (
         <div
           key={review.id}
-          className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6"
+          className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6"
         >
           <div className="flex items-start gap-4">
             {/* User Avatar */}
@@ -116,7 +116,7 @@ export function ReviewList({ reviews, currentUserId }: ReviewListProps) {
                       variant="ghost"
                       onClick={() => handleDelete(review.id, review.productId)}
                       disabled={deletingId === review.id}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                      className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

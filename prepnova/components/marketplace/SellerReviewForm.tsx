@@ -95,7 +95,8 @@ export function SellerReviewForm({ sellerId }: SellerReviewFormProps) {
         <Button
           type="submit"
           disabled={isSubmitting || rating === 0}
-          className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+          className="w-full"
+          style={{ background: 'linear-gradient(to right, rgb(var(--accent-rgb)), rgb(var(--accent-lighter-rgb)))' }}
         >
           {isSubmitting ? "Submitting..." : "Submit Review"}
         </Button>

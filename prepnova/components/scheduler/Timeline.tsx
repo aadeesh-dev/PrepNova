@@ -12,7 +12,7 @@ export function Timeline({ tasks, onTaskClick }: TimelineProps): React.JSX.Eleme
   const timelineWidth = Math.max(tasks.length * 200 + 200, 800);
   
   return (
-    <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-blue-50 to-purple-50 dark:from-gray-900 dark:to-gray-800">
+    <div className="relative w-full h-full overflow-hidden rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#0f101d]/95">
       {/* Empty state */}
       {tasks.length === 0 ? (
         <div className="flex items-center justify-center h-full">

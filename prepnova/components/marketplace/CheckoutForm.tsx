@@ -5,18 +5,10 @@ import { useRouter } from "next/navigation";
 import { createOrder } from "@/lib/marketplace/actions";
 import { Button } from "@/components/ui/button";
 import { CreditCard } from "lucide-react";
-
-interface CartItem {
-  id: string;
-  quantity: number;
-  product: {
-    name: string;
-    price: string;
-  };
-}
+import type { CartItemWithProduct } from "@/lib/types";
 
 interface CheckoutFormProps {
-  cartItems: CartItem[];
+  cartItems: CartItemWithProduct[];
   total: number;
   userName?: string;
 }
@@ -58,9 +50,12 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
     }
   };
 
+  const inputClass =
+    "w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:focus:ring-indigo-500/30";
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
           Shipping Information
         </h2>
@@ -77,7 +72,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
               value={formData.fullName}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               placeholder="John Doe"
             />
           </div>
@@ -93,7 +88,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
               value={formData.phone}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               placeholder="+91 98765 43210"
             />
           </div>
@@ -109,7 +104,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
               value={formData.addressLine1}
               onChange={handleChange}
               required
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               placeholder="Street address, P.O. box"
             />
           </div>
@@ -124,7 +119,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
               name="addressLine2"
               value={formData.addressLine2}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className={inputClass}
               placeholder="Apartment, suite, unit, building, floor, etc."
             />
           </div>
@@ -141,7 +136,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
                 value={formData.city}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+                className={inputClass}
                 placeholder="Mumbai"
               />
             </div>
@@ -155,7 +150,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
                 value={formData.state}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+                className={inputClass}
                 placeholder="Maharashtra"
               />
             </div>
@@ -169,7 +164,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
                 value={formData.postalCode}
                 onChange={handleChange}
                 required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+                className={inputClass}
                 placeholder="400001"
               />
             </div>
@@ -178,14 +173,14 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
       </div>
 
       {/* Order Summary */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
           Order Summary
         </h2>
         <div className="space-y-2 mb-4">
           {cartItems.map((item) => (
             <div key={item.id} className="flex justify-between text-sm">
-              <span className="text-gray-600 dark:text-gray-400">
+              <span className="text-gray-500 dark:text-gray-400">
                 {item.product.name} × {item.quantity}
               </span>
               <span className="text-gray-900 dark:text-gray-100">
@@ -194,7 +189,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
             </div>
           ))}
         </div>
-        <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+        <div className="border-t border-gray-200 dark:border-gray-800 pt-4">
           <div className="flex justify-between text-lg font-bold">
             <span className="text-gray-900 dark:text-gray-100">Total</span>
             <span className="text-gray-900 dark:text-gray-100">₹{total.toLocaleString()}</span>
@@ -206,7 +201,7 @@ export function CheckoutForm({ cartItems, total, userName = "" }: CheckoutFormPr
       <Button
         type="submit"
         disabled={isSubmitting}
-        className="w-full h-14 text-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+        className="w-full h-14 text-lg bg-indigo-500 hover:bg-indigo-600 text-white"
       >
         {isSubmitting ? (
           "Processing..."

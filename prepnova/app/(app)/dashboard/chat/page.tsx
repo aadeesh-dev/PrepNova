@@ -1,22 +1,16 @@
-import { ChatInterface } from "@/components/chat";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 
 export default async function ChatPage() {
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect("/");
+    redirect("/login");
   }
 
-  // Generate a new ID for the new chat
+  // Generate a new ID and redirect to it immediately
   const newConversationId = crypto.randomUUID();
-
-  return (
-    <ChatInterface
-      conversationId={newConversationId}
-      userImage={session.user.image || undefined}
-    />
-  );
+  redirect(`/dashboard/chat/${newConversationId}`);
 }
-

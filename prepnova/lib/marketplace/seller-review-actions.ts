@@ -2,9 +2,26 @@
 
 import { db } from "@/lib/db";
 import { sellerReviews } from "@/lib/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, avg, count } from "drizzle-orm";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+// Issue D: Zod schema for seller review inputs.
+// addSellerReview() accepts bare (number, string) parameters with no validation,
+// allowing rating=99 or empty comment strings when called directly as a Server Action.
+const sellerReviewSchema = z.object({
+  sellerId: z.string().min(1, "Invalid seller ID"),
+  rating: z
+    .number()
+    .int("Rating must be an integer")
+    .min(1, "Rating must be at least 1")
+    .max(5, "Rating cannot exceed 5"),
+  comment: z
+    .string()
+    .min(1, "Comment cannot be empty")
+    .max(2000, "Comment must be under 2000 characters"),
+});
 
 // Get all reviews for a seller
 export async function getSellerReviews(sellerId: string) {
@@ -23,21 +40,26 @@ export async function getSellerReviews(sellerId: string) {
   }
 }
 
-// Get average rating for a seller
+// Get average rating for a seller using SQL aggregation
 export async function getSellerRating(sellerId: string) {
   try {
-    const reviews = await db.query.sellerReviews.findMany({
-      where: eq(sellerReviews.sellerId, sellerId),
-    });
+    const [result] = await db
+      .select({
+        average: avg(sellerReviews.rating),
+        count: count(),
+      })
+      .from(sellerReviews)
+      .where(eq(sellerReviews.sellerId, sellerId));
 
-    if (reviews.length === 0) {
+    const totalCount = Number(result?.count ?? 0);
+    if (totalCount === 0) {
       return { average: 0, count: 0 };
     }
 
-    const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-    const average = total / reviews.length;
-
-    return { average, count: reviews.length };
+    return {
+      average: Number(result?.average ?? 0),
+      count: totalCount,
+    };
   } catch (error) {
     console.error("Error calculating seller rating:", error);
     return { average: 0, count: 0 };
@@ -56,10 +78,16 @@ export async function addSellerReview(
       return { success: false, error: "Not authenticated" };
     }
 
+    // Issue D: Validate rating range and comment before any DB interaction
+    const parsed = sellerReviewSchema.safeParse({ sellerId, rating, comment });
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0].message };
+    }
+
     // Check if user already reviewed this seller
     const existingReview = await db.query.sellerReviews.findFirst({
       where: and(
-        eq(sellerReviews.sellerId, sellerId),
+        eq(sellerReviews.sellerId, parsed.data.sellerId),
         eq(sellerReviews.userId, session.user.id)
       ),
     });
@@ -69,18 +97,18 @@ export async function addSellerReview(
     }
 
     // Don't allow sellers to review themselves
-    if (sellerId === session.user.id) {
+    if (parsed.data.sellerId === session.user.id) {
       return { success: false, error: "You cannot review yourself" };
     }
 
     await db.insert(sellerReviews).values({
-      sellerId,
+      sellerId: parsed.data.sellerId,
       userId: session.user.id,
-      rating,
-      comment,
+      rating: parsed.data.rating,
+      comment: parsed.data.comment,
     });
 
-    revalidatePath(`/dashboard/marketplace/seller/${sellerId}`);
+    revalidatePath(`/dashboard/marketplace/seller/${parsed.data.sellerId}`);
     return { success: true };
   } catch (error) {
     console.error("Error adding seller review:", error);

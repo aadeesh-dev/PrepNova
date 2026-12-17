@@ -87,12 +87,14 @@ export default function PredictorPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 p-8 text-white shadow-lg">
-        <h1 className="text-4xl font-bold flex items-center gap-3">
-          <Sparkles className="h-10 w-10" />
+      <div className="rounded-3xl bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/70 dark:from-[#0f1326] dark:via-[#111226] dark:to-[#0c1b1d] border border-blue-200/70 dark:border-white/[0.09] p-8 shadow-sm">
+        <h1 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center">
+            <Sparkles className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+          </div>
           AI Performance Predictor
         </h1>
-        <p className="mt-2 text-violet-100">
+        <p className="mt-2 text-gray-600 dark:text-zinc-300">
           Get realistic predictions and personalized recommendations based on your performance
         </p>
       </div>
@@ -143,7 +145,7 @@ export default function PredictorPage() {
         <button
           onClick={analyzePerformance}
           disabled={loading || !targetRank}
-          className="mt-6 w-full rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-white font-semibold hover:from-violet-700 hover:to-fuchsia-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          className="mt-6 w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 text-white font-semibold hover:opacity-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
         >
           {loading ? (
             <>
@@ -345,14 +347,14 @@ export default function PredictorPage() {
           </div>
 
           {/* Call to Action */}
-          <div className="rounded-lg border border-violet-200 dark:border-violet-800 bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:from-violet-900/20 dark:to-fuchsia-900/20 p-6">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100">Ready to Improve?</h3>
-            <p className="mt-2 text-gray-600 dark:text-gray-400">
+          <div className="rounded-2xl border border-blue-200/70 dark:border-white/[0.08] bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/70 dark:from-[#0f1326] dark:via-[#111226] dark:to-[#0c1b1d] p-6">
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white">Ready to Improve?</h3>
+            <p className="mt-2 text-gray-600 dark:text-zinc-300">
               Start practicing with AI-generated mock tests tailored to your weak areas.
             </p>
             <Link
               href="/dashboard/mock-tests"
-              className="mt-4 inline-block rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-3 text-white font-medium hover:from-violet-700 hover:to-fuchsia-700 transition-all"
+              className="mt-4 inline-block rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 text-white font-semibold hover:opacity-95 transition-all"
             >
               Start Targeted Practice
             </Link>

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -79,40 +80,52 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  --accent-color: #3b82f6;
+  --accent-rgb: 59, 130, 246;
+  --accent-lighter-rgb: 99, 170, 255;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #080910;
+  --foreground: #f8fafc;
+  --card: #0f101d;
+  --card-foreground: #f8fafc;
+  --popover: #0f101d;
+  --popover-foreground: #f8fafc;
+  --primary: #f8fafc;
+  --primary-foreground: #080910;
+  --secondary: rgba(255, 255, 255, 0.06);
+  --secondary-foreground: #f8fafc;
+  --muted: rgba(255, 255, 255, 0.06);
+  --muted-foreground: #94a3b8;
+  --accent: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #f8fafc;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: rgba(59, 130, 246, 0.45);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #0b0c16;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: rgb(var(--accent-rgb));
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(255, 255, 255, 0.07);
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: rgba(59, 130, 246, 0.45);
+  --color-gray-950: #06070d;
+  --color-gray-900: #080910;
+  --color-gray-800: #0f101d;
+  --color-slate-950: #06070d;
+  --color-slate-900: #080910;
+  --color-slate-800: #0f101d;
+  --color-zinc-950: #06070d;
+  --color-zinc-900: #080910;
 }
 
 @layer base {
@@ -122,38 +135,70 @@
   body {
     @apply bg-background text-foreground;
   }
-  
-  /* Global touch improvements for all interactive elements */
+
   button, a, [role="button"], input, select, textarea, label {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     cursor: pointer;
   }
-  
+
   input, select, textarea {
     cursor: text;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.3);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.55);
+  }
+
+  .dark * {
+    scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.25);
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.45);
   }
 }
 
 @layer utilities {
-  /* Touch-friendly tap targets */
   .touch-target {
     min-width: 44px;
     min-height: 44px;
   }
 
-  /* Touch action manipulation - removes 300ms tap delay on mobile */
   .touch-action-manipulation {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Mobile-optimized scrolling */
   .mobile-scroll {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Prevent text selection on touch */
   .no-select {
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -161,37 +206,193 @@
     user-select: none;
   }
 
-  /* Safe area inset for mobile devices */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.3);
+    border-radius: 9999px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.55);
+  }
+
   .safe-area-inset-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
-}
-
-@keyframes scan {
-  from {
-    transform: translateX(-120%);
+  .safe-area-inset-top {
+    padding-top: env(safe-area-inset-top);
   }
-  to {
-    transform: translateX(120%);
-  }
-}
 
-@keyframes fadeIn {
-  from {
+  @media (min-width: 375px) {
+    .xs\:block {
+      display: block;
+    }
+  }
+
+  .bg-accent { background-color: rgb(var(--accent-rgb)); }
+  .text-accent { color: rgb(var(--accent-rgb)); }
+  .border-accent { border-color: rgb(var(--accent-rgb)); }
+  .bg-accent-gradient {
+    background-image: linear-gradient(to right, rgb(var(--accent-rgb)), rgb(var(--accent-lighter-rgb)));
+  }
+
+  /* Harmonize dashboard slate/grey dark classes with PrepNova obsidian palette */
+  .dark .bg-gray-950,
+  .dark .bg-zinc-950,
+  .dark .bg-slate-950 {
+    background-color: #06070d;
+  }
+  .dark .bg-gray-900,
+  .dark .bg-zinc-900,
+  .dark .bg-slate-900 {
+    background-color: #080910;
+  }
+  .dark .bg-gray-800,
+  .dark .bg-slate-800 {
+    background-color: #0f101d;
+  }
+  .dark .bg-gray-700,
+  .dark .bg-slate-700 {
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+  .dark .bg-gray-800\/80,
+  .dark .bg-slate-800\/80 {
+    background-color: rgba(15, 16, 29, 0.85);
+  }
+  .dark .bg-gray-900\/40,
+  .dark .bg-gray-900\/50 {
+    background-color: rgba(8, 9, 16, 0.55);
+  }
+  .dark .border-gray-800,
+  .dark .border-gray-700,
+  .dark .border-gray-600,
+  .dark .border-slate-700,
+  .dark .border-slate-800 {
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  @media screen and (max-width: 768px) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  @keyframes aurora-shift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  .animate-aurora {
+    background-size: 300% 300%;
+    animation: aurora-shift 8s ease infinite;
+  }
+
+  @keyframes shimmer-slide {
+    from { transform: translateX(-150%) skewX(-20deg); }
+    to   { transform: translateX(150%) skewX(-20deg); }
+  }
+  .shimmer-card {
+    overflow: hidden;
+  }
+  .shimmer-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+    animation: shimmer-slide 3s ease infinite;
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  @keyframes float-y {
+    0%, 100% { transform: translateY(0px); }
+    50%      { transform: translateY(-12px); }
+  }
+  .animate-float      { animation: float-y 4s ease-in-out infinite; will-change: transform; }
+  .animate-float-slow { animation: float-y 7s ease-in-out infinite; will-change: transform; }
+  .animate-float-med  { animation: float-y 5.5s ease-in-out infinite 1s; will-change: transform; }
+
+  .animate-gradient-text {
+    background-size: 100% auto;
+  }
+
+  .card-glow-border {
+    position: relative;
+  }
+  .card-glow-border::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(59,130,246,0.5), rgba(139,92,246,0.5), rgba(59,130,246,0.5));
+    background-size: 200% 200%;
+    animation: aurora-shift 6s ease infinite;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
     opacity: 0;
-    transform: translateY(6px);
+    transition: opacity 0.35s ease;
+    pointer-events: none;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+  .card-glow-border:hover::before { opacity: 1; }
 
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
+  @keyframes scroll-x {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
   }
-  50% {
-    transform: translateY(-10px);
+  .animate-scroll-x { animation: scroll-x 36s linear infinite; will-change: transform; }
+  .animate-scroll-x-rev { animation: scroll-x 36s linear infinite reverse; will-change: transform; }
+
+  @keyframes blink-cursor {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0; }
+  }
+  .animate-blink { animation: blink-cursor 1s step-end infinite; will-change: opacity; }
+
+  @keyframes hero-title-settle {
+    from { transform: translateY(12px); }
+    to   { transform: translateY(0); }
+  }
+  @keyframes hero-fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hero-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes hero-badge-in {
+    from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .hero-badge  { animation: hero-badge-in 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+  .hero-title  { animation: hero-title-settle 0.35s cubic-bezier(0.22,1,0.36,1) both; }
+  .hero-sub1   { animation: hero-fade-in  0.3s ease 0.06s both; }
+  .hero-sub2   { animation: hero-fade-in  0.3s ease 0.12s both; }
+  .hero-cta    { animation: hero-fade-up  0.35s ease 0.16s both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-badge, .hero-title, .hero-sub1, .hero-sub2, .hero-cta,
+    .animate-float, .animate-float-slow, .animate-float-med,
+    .animate-scroll-x, .animate-scroll-x-rev, .animate-aurora {
+      animation: none !important;
+    }
   }
 }

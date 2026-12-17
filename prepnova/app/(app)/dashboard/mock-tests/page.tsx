@@ -30,10 +30,6 @@ export default function MockTestsPage() {
   const [recentSessions, setRecentSessions] = useState<RecentSession[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchRecentSessions();
-  }, []);
-
   const fetchRecentSessions = async () => {
     try {
       const response = await fetch("/api/mock-tests/recent");
@@ -47,6 +43,13 @@ export default function MockTestsPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void fetchRecentSessions();
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
 
   const formatTime = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
@@ -121,16 +124,16 @@ export default function MockTestsPage() {
             <Link
               key={exam.id}
               href={`/dashboard/mock-tests/${exam.id}/mock`}
-              className={`group relative overflow-hidden rounded-lg bg-gradient-to-br ${exam.color} p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105`}
+              className={`group relative overflow-hidden rounded-xl bg-gradient-to-br ${exam.color} p-6 text-white shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]`}
             >
               <div className="flex items-center gap-4">
                 <div className="text-4xl">{exam.icon}</div>
                 <div>
                   <h3 className="text-xl font-bold">{exam.name}</h3>
-                  <p className="text-sm text-white/80">Start Practice</p>
+                  <p className="text-sm text-white/85">Start Practice →</p>
                 </div>
               </div>
-              <div className="absolute bottom-0 right-0 opacity-10 text-8xl transform translate-x-4 translate-y-4">
+              <div className="absolute bottom-0 right-0 opacity-15 text-8xl transform translate-x-4 translate-y-4 pointer-events-none">
                 {exam.icon}
               </div>
             </Link>

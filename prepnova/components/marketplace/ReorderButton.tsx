@@ -22,11 +22,20 @@ export function ReorderButton({ orderId }: ReorderButtonProps) {
     setIsReordering(true);
     const result = await reorderOrder(orderId);
 
-    if (result.success && result.orderId) {
+    if (result.success) {
       alert("Order created successfully!");
-      router.push(`/dashboard/marketplace/orders/${result.orderId}`);
+      // We know orderId exists if success is true based on the return type
+      // but TS needs help verifying discrimination or exact shape access
+      if ('orderId' in result) {
+        router.push(`/dashboard/marketplace/orders/${result.orderId}`);
+      }
     } else {
-      alert(result.error || "Failed to create order");
+      // If success is false, we know it's the error branch
+      if ('error' in result) {
+        alert(result.error || "Failed to create order");
+      } else {
+        alert("Failed to create order");
+      }
       setIsReordering(false);
     }
   };

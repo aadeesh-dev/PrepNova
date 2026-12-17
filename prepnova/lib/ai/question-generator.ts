@@ -68,6 +68,77 @@ function isOllamaModel(modelName: string): boolean {
          !lowerModel.includes('gemini'); // If it's not Gemini, assume Ollama
 }
 
+/**
+ * Super-Robust LaTeX fixer for LLM output
+ */
+function fixLatex(text: string): string {
+  if (!text) return text;
+  let fixed = text;
+
+  // ---------------------------------------------------------
+  // PHASE 1: Fix Screenshot 1 (Red \ext errors)
+  // ---------------------------------------------------------
+  // Remove invalid \ext command
+  fixed = fixed.replace(/\\ext\s?/g, '');
+  
+  // Remove \text{...} wrappers but keep content (fixes "text mode" units)
+  fixed = fixed.replace(/\\?text\{([^}]+)\}/g, '$1'); 
+  fixed = fixed.replace(/\\?text\s/g, ' '); // Remove standalone \text
+
+  // ---------------------------------------------------------
+  // PHASE 2: Fix Screenshot 2 (Split lines "2 , $m/s$")
+  // ---------------------------------------------------------
+  // The Goal: "2 , $m/s$"  --->  "$2 m/s$"
+  
+  // Step A: Remove commas/periods between a number and a math block
+  // Matches: Digit -> optional space -> comma/dot -> optional space -> $
+  fixed = fixed.replace(/(\d)\s*[,.]\s*\$/g, '$1 $');
+
+  // Step B: "The Gluer"
+  // If we have a number followed immediately by a math block with units, 
+  // try to merge them into one math block.
+  // e.g. "5 $m/s$" -> "$5 m/s$"
+  // Note: This is aggressive but necessary for mobile views.
+  fixed = fixed.replace(/(\d+)\s+\$([a-zA-Z]+\/[a-zA-Z0-9^]+)\$/g, '$$$1 $2$$');
+
+
+  // ---------------------------------------------------------
+  // PHASE 3: Fix Screenshot 3 (Raw \frac code)
+  // ---------------------------------------------------------
+  // If text contains latex commands but NO $ wrappers, add them.
+  const hasLatexCommand = /\\(frac|sqrt|pi|times|theta|Omega|alpha|beta|gamma)/.test(fixed);
+  const hasDelimiters = fixed.includes('$');
+  
+  if (hasLatexCommand && !hasDelimiters) {
+    // Wrap the whole string in $...$ if it looks like pure math
+    fixed = `$${fixed}$`;
+  }
+
+  // ---------------------------------------------------------
+  // PHASE 4: Standard Cleanups
+  // ---------------------------------------------------------
+  // Fix broken fractions: "frac52" -> "\frac{5}{2}"
+  fixed = fixed.replace(/(?<!\\)frac\s*\{?(\d+)\}?\s*\{?(\d+)\}?/g, '$\\frac{$1}{$2}$');
+  
+  // Fix broken sqrt
+  fixed = fixed.replace(/(?<!\\)sqrt\s*\{?([^}\s]+)\}?/g, '$\\sqrt{$1}$');
+
+  // Fix "times"
+  fixed = fixed.replace(/\s+times\s+/gi, ' $\\times$ ');
+
+  // Fix standalone Greek letters
+  const greekLetters = ['alpha', 'beta', 'gamma', 'delta', 'theta', 'pi', 'sigma', 'omega', 'Omega', 'mu', 'lambda', 'rho'];
+  greekLetters.forEach(letter => {
+    const regex = new RegExp(`(?<![\\\\$a-zA-Z])${letter}(?![a-zA-Z])`, 'g');
+    fixed = fixed.replace(regex, `$\\${letter}$`);
+  });
+
+  // Clean up double $$ and empty $$
+  fixed = fixed.replace(/\$\$/g, '$');
+  fixed = fixed.replace(/\$\s+\$/g, ''); 
+  
+  return fixed.trim();
+}
 export async function generateQuestion({
   examId,
   difficulty,
@@ -79,31 +150,37 @@ export async function generateQuestion({
   const examName = examContext.name;
   const selectedSubject = subject || examContext.subjects[0];
 
-  // Optimized prompt to generate question + explanation together
-  const prompt = `Generate a ${difficulty} ${examName} question for ${selectedSubject}${topic ? ` on ${topic}` : ""}.
+  // --- STRICT PROMPT ---
+  const prompt = `You are a strict API endpoint generating ${difficulty} questions for ${examName} (${selectedSubject})${topic ? ` (Topic: ${topic})` : ""}.
 
-Requirements:
-- NEW and UNIQUE question
-- ${difficulty} difficulty
-- Exactly 4 options (A, B, C, D)
-- One correct answer
-- Brief explanation (5-7 lines MAX)
-- For ANY mathematical expressions, use proper LaTeX with dollar sign delimiters:
-  - Use $...$ for inline math (e.g., $\\frac{1}{2}$, $\\sqrt{x}$, $\\omega = \\sqrt{\\frac{k}{m}}$)
-  - Use $$...$$ for display math on its own line
-  - NEVER use parentheses like (\\sqrt{}) - always use $\\sqrt{}$ instead
-  - Examples: $E = mc^2$, $F = ma$, $\\omega = \\sqrt{\\frac{3g}{2L}}$
+STRICT JSON OUTPUT RULES:
+1. Return ONLY valid JSON. 
+2. Keys: "question", "options", "correctAnswer", "topic", "explanation".
+3. "options": Array of exactly 4 strings.
+4. "correctAnswer": "A", "B", "C", or "D".
 
-JSON format:
+LATEX & FORMATTING RULES (CRITICAL):
+1. **NO SPLIT UNITS:** Never write "5" and "$m/s$" separately. 
+   - WRONG: "Velocity is 5, $m/s$."
+   - RIGHT: "Velocity is $5 m/s$." (Number and unit inside the SAME $ delimiters).
+2. **NO TEXT COMMANDS:** Do not use \\text or \\ext inside math.
+   - WRONG: "10 \\text{kg}"
+   - RIGHT: "10 kg" (Plain text) OR "$10 kg$" (All math).
+3. **WRAP MATH:** All math expressions MUST be wrapped in $. 
+   - WRONG: "\\frac{1}{2}"
+   - RIGHT: "$\\frac{1}{2}$"
+4. **JSON ESCAPING:** You must double-escape backslashes. "\\\\frac".
+
+EXAMPLE JSON:
 {
-  "question": "question text with $math$ if needed",
-  "options": ["A text with $math$", "B text", "C text", "D text"],
+  "question": "A particle moves with velocity $v = 10 m/s$. Find distance in $5 s$.",
+  "options": ["$50 m$", "$2 m$", "$15 m$", "$100 m$"],
   "correctAnswer": "A",
-  "topic": "topic name",
-  "explanation": "Brief explanation using $math$ for any formulas"
+  "topic": "Kinematics",
+  "explanation": "Distance $d = v \\\\times t = 10 \\\\times 5 = 50 m$."
 }
 
-Generate the question now in JSON format:`;
+Generate the JSON now:`;
 
   try {
     let text: string;
@@ -149,14 +226,70 @@ Generate the question now in JSON format:`;
       text = result.text;
     }
 
-    // Parse JSON response
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    // --- IMPROVED PARSING LOGIC ---
+    
+    // 1. Remove Markdown Code Blocks (Common LLM artifact)
+    const cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+    // 2. Extract JSON object using Regex (Finds the first { and last })
+    const jsonMatch = cleanText.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       console.error("❌ No JSON found in response. First 500 chars:", text.substring(0, 500));
-      throw new Error("No JSON found in response");
+      throw new Error("No JSON object found in response");
     }
 
-    const parsed = JSON.parse(jsonMatch[0]);
+    let jsonStr = jsonMatch[0];
+    
+    // 3. Sanitize Invalid Backslashes before parsing
+    // This regex looks for backslashes that are NOT followed by valid JSON escape chars
+    // It turns "\frac" (invalid JSON) into "\\frac" (valid JSON string content)
+    jsonStr = jsonStr.replace(/\\([^"\\/bfnrtu])/g, '\\\\$1');
+    jsonStr = jsonStr.replace(/[\x00-\x1F\x7F]/g, '');  // Remove control characters
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (parseError) {
+      console.error("❌ JSON parse error, attempting cleanup:", parseError);
+      // Try more aggressive cleanup
+      jsonStr = jsonStr
+        .replace(/\\/g, '\\\\')  // Double-escape all backslashes
+        .replace(/\\\\\"/g, '\\"')  // Fix over-escaped quotes
+        .replace(/\\\\n/g, '\\n')   // Fix over-escaped newlines
+        .replace(/\\\\t/g, '\\t');  // Fix over-escaped tabs
+      
+      try {
+        parsed = JSON.parse(jsonStr);
+      } catch {
+        // Last resort: try to extract fields manually
+        console.error("❌ Fallback to regex extraction");
+        const questionMatch = text.match(/"question"\s*:\s*"([^"]+)"/);
+        const optionsMatch = text.match(/"options"\s*:\s*\[([\s\S]*?)\]/);
+        const correctMatch = text.match(/"correctAnswer"\s*:\s*"([A-D])"/);
+        const topicMatch = text.match(/"topic"\s*:\s*"([^"]+)"/);
+        const explanationMatch = text.match(/"explanation"\s*:\s*"([^"]+)"/);
+        
+        if (!questionMatch || !correctMatch) {
+          throw new Error("Could not extract required fields from malformed JSON");
+        }
+        
+        let options: string[] = ["Option A", "Option B", "Option C", "Option D"];
+        if (optionsMatch) {
+          const optionMatches = optionsMatch[1].match(/"([^"]*)"/g);
+          if (optionMatches && optionMatches.length >= 4) {
+            options = optionMatches.slice(0, 4).map(o => o.replace(/"/g, ''));
+          }
+        }
+        
+        parsed = {
+          question: questionMatch[1],
+          options,
+          correctAnswer: correctMatch[1],
+          topic: topicMatch ? topicMatch[1] : "General",
+          explanation: explanationMatch ? explanationMatch[1] : "See the solution approach above.",
+        };
+      }
+    }
 
     // Validate required fields
     if (!parsed.question || !parsed.options || !parsed.correctAnswer) {
@@ -164,16 +297,51 @@ Generate the question now in JSON format:`;
       throw new Error("Missing required fields in response");
     }
 
-    console.log("✅ Question generated successfully");
+    // ENFORCE exactly 4 options - no more, no less
+    let options = Array.isArray(parsed.options) ? parsed.options : [];
+    
+    // Check if options are valid (not placeholders or empty)
+    const validOptions = options.filter((opt: string) => {
+      if (!opt || typeof opt !== 'string') return false;
+      const trimmed = opt.trim().toLowerCase();
+      // Reject placeholder options
+      if (trimmed.match(/^option\s*[a-d]$/i)) return false;
+      if (trimmed.length < 2) return false;
+      return true;
+    });
+    
+    // If we don't have enough valid options, throw error to trigger retry
+    if (validOptions.length < 4) {
+      console.error("❌ Not enough valid options:", options);
+      throw new Error("LLM generated placeholder or invalid options");
+    }
+    
+    options = validOptions.slice(0, 4); // Take only first 4
+    
+    // LaTeX post-processing removed - prompt teaches LLM correct formatting
+    // options are used directly
+
+    // Validate correctAnswer is A, B, C, or D
+    let correctAnswer = parsed.correctAnswer?.toUpperCase() || "A";
+    if (!["A", "B", "C", "D"].includes(correctAnswer)) {
+      correctAnswer = "A";
+    }
+
+    console.log("✅ Question generated successfully with", options.length, "options");
+
+    // Apply LaTeX fixes to all text fields
+    const fixedQuestion = fixLatex(parsed.question);
+    const fixedOptions = options.map((opt: string) => fixLatex(opt));
+    const fixedExplanation = fixLatex(parsed.explanation || "No explanation provided");
 
     return {
-      question: parsed.question,
-      options: parsed.options,
-      correctAnswer: parsed.correctAnswer,
+      question: fixedQuestion,
+      options: fixedOptions,
+      correctAnswer,
       subject: selectedSubject,
       topic: parsed.topic || topic || "General",
       difficulty,
-      explanation: parsed.explanation || "No explanation provided",
+      explanation: fixedExplanation,
     };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';

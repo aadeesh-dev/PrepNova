@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getAllProducts } from "@/lib/marketplace/admin-actions";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -10,11 +12,12 @@ import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { DeleteProductButton } from "@/components/marketplace/DeleteProductButton";
 
-export default async function AdminProductsPage({
+async function AdminProductsContent({
   searchParams,
 }: {
   searchParams: Promise<{ search?: string; category?: string }>;
 }) {
+  await connection();
   const session = await auth();
   if (!session?.user?.email) {
     redirect("/dashboard");
@@ -57,7 +60,7 @@ export default async function AdminProductsPage({
           </p>
         </div>
         <Link href="/dashboard/marketplace/admin/products/new">
-          <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+          <Button className="bg-indigo-500 hover:bg-indigo-600 text-white">
             <Plus className="h-5 w-5 mr-2" />
             Add Product
           </Button>
@@ -65,7 +68,7 @@ export default async function AdminProductsPage({
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm">
         <form method="GET" className="flex gap-3">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -74,13 +77,13 @@ export default async function AdminProductsPage({
               name="search"
               defaultValue={search}
               placeholder="Search products by name or description..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-10 pr-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
             />
           </div>
           <select
             name="category"
             defaultValue={category || "all"}
-            className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500"
+            className="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           >
             <option value="all">All Categories</option>
             {categories.map((cat) => (
@@ -91,7 +94,7 @@ export default async function AdminProductsPage({
           </select>
           <button
             type="submit"
-            className="px-6 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-lg"
+            className="px-6 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg"
           >
             Filter
           </button>
@@ -99,7 +102,7 @@ export default async function AdminProductsPage({
       </div>
 
       {/* Products Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         {filteredProducts.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-gray-600 dark:text-gray-400">
@@ -109,7 +112,7 @@ export default async function AdminProductsPage({
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-800">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                   Product
@@ -136,7 +139,7 @@ export default async function AdminProductsPage({
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {filteredProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
                       <div className="relative w-12 h-12 flex-shrink-0 bg-gray-100 dark:bg-gray-700 rounded-lg overflow-hidden">
@@ -181,7 +184,7 @@ export default async function AdminProductsPage({
                       {(currentUser.role === "admin" || product.sellerId === currentUser.id) && (
                         <>
                           <Link href={`/dashboard/marketplace/admin/products/${product.id}/edit`}>
-                            <Button size="sm" variant="ghost" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                            <Button size="sm" variant="ghost" className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-500/10">
                               <Edit className="h-4 w-4" />
                             </Button>
                           </Link>
@@ -204,5 +207,24 @@ export default async function AdminProductsPage({
         )}
       </div>
     </div>
+  );
+}
+
+export default function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string; category?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6 animate-pulse">
+          <div className="h-9 w-48 rounded-xl bg-gray-200 dark:bg-gray-800" />
+          <div className="h-80 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+        </div>
+      }
+    >
+      <AdminProductsContent searchParams={searchParams} />
+    </Suspense>
   );
 }

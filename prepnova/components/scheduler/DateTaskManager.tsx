@@ -87,20 +87,20 @@ export function DateTaskManager(): React.JSX.Element {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-800 p-6">
+    <div className="min-h-full p-2 sm:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <h1 className="text-3xl md:text-4xl font-black bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 className="text-3xl md:text-4xl font-black bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
             Task Scheduler
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-600 dark:text-zinc-400 mt-1">
             Select a date to manage your tasks
           </p>
         </div>
 
         {/* Timeline View - Tasks by Date */}
-        <div className="rounded-3xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-white/5 backdrop-blur-xl p-6 shadow-xl">
+        <div className="rounded-3xl border border-gray-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#0f101d]/95 backdrop-blur-xl p-6 shadow-sm">
           <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">Task Timeline</h2>
           
           {tasks.length === 0 ? (

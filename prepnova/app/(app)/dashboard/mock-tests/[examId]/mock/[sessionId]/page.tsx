@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useState, useEffect, useCallback } from "react";
+import { use, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, Brain, Trophy, Loader2, CheckCircle, XCircle, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
@@ -32,6 +32,17 @@ interface Question {
   difficulty: string;
 }
 
+interface StreamedContent {
+  question: string;
+  options: string[];
+  subject: string;
+  topic: string;
+}
+
+function computeElapsedSeconds(startMs: number): number {
+  return startMs > 0 ? Math.floor((Date.now() - startMs) / 1000) : 0;
+}
+
 export default function MockTestInterfacePage({
   params,
 }: {
@@ -40,44 +51,81 @@ export default function MockTestInterfacePage({
   const { examId, sessionId } = use(params);
   const exam = EXAM_DATA[examId];
 
+  // Core state
   const [session, setSession] = useState<MockTestSession | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null);
-  const [nextQuestion, setNextQuestion] = useState<Question | null>(null); // Pre-loaded next question
+  const [nextQuestion, setNextQuestion] = useState<Question | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isGeneratingNext, setIsGeneratingNext] = useState(false); // Background generation
   const [showExplanation, setShowExplanation] = useState(false);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     correctAnswer: string;
     explanation: string;
   } | null>(null);
-  const [questionStartTime, setQuestionStartTime] = useState(Date.now());
-  const [autoAdvanceTimer, setAutoAdvanceTimer] = useState<number>(15); // Countdown timer
+  const questionStartTimeRef = useRef<number>(0);
+  const [autoAdvanceTimer, setAutoAdvanceTimer] = useState<number>(15);
 
-  // Define functions before useEffect hooks to avoid hoisting issues
+  // Streaming state
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamedContent, setStreamedContent] = useState<StreamedContent>({
+    question: "",
+    options: [],
+    subject: "",
+    topic: "",
+  });
+  
+  // Question number tracking - independent of session state
+  const [questionNumber, setQuestionNumber] = useState(1);
+
+  // Refs to prevent duplicate calls
+  const hasGeneratedFirstQuestion = useRef(false);
+  const isBackgroundGenerationInProgress = useRef(false);
+  const isGeneratingRef = useRef(false);
+
   const loadSession = useCallback(async () => {
     try {
       const response = await fetch(`/api/mock-tests/sessions?sessionId=${sessionId}`);
       const data = await response.json();
       if (data.success) {
         setSession(data.session);
+        // Initialize question number from session's total questions + 1 (for the next question)
+        if (data.session.totalQuestions > 0) {
+          setQuestionNumber(data.session.totalQuestions + 1);
+        }
       }
     } catch (error) {
       console.error("Error loading session:", error);
     }
   }, [sessionId]);
 
-  const generateNewQuestion = useCallback(async () => {
-    setIsGenerating(true);
+  // Streaming question generation with skeleton UI
+  const generateQuestionWithStreaming = useCallback(async () => {
+    // Guard against duplicate calls
+    if (isGeneratingRef.current) {
+      console.log("⚠️ Generation already in progress, skipping duplicate call");
+      return;
+    }
+    
+    isGeneratingRef.current = true;
+    setIsStreaming(true);
     setSelectedAnswer(null);
     setFeedback(null);
     setShowExplanation(false);
-    setQuestionStartTime(Date.now());
+    questionStartTimeRef.current = Date.now();
+    
+    // Reset streamed content
+    setStreamedContent({
+      question: "",
+      options: [],
+      subject: "",
+      topic: "",
+    });
+
+    let questionReceived = false;
 
     try {
-      const response = await fetch("/api/mock-tests/generate", {
+      const response = await fetch("/api/mock-tests/generate-stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -88,19 +136,113 @@ export default function MockTestInterfacePage({
         }),
       });
 
-      const data = await response.json();
-      if (data.success) {
-        setCurrentQuestion(data.question);
-      } else {
+      if (!response.ok) {
+        console.log("⚠️ Streaming API returned error, will use fallback");
+        throw new Error("Streaming API failed");
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No reader available");
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        buffer += chunk;
+
+        // Process complete lines from buffer
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || ""; // Keep incomplete line in buffer
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const jsonStr = line.slice(6).trim();
+            if (jsonStr === "[DONE]") continue;
+            
+            try {
+              const data = JSON.parse(jsonStr);
+              
+              // DISABLED: Partial updates show unfixed LaTeX which then overwrites the fixed LaTeX
+              // The skeleton is better than showing broken math notation
+              // if (data.type === "partial") {
+              //   console.log("📦 [PARTIAL] Received:", data);
+              //   setStreamedContent(prev => ({
+              //     ...prev,
+              //     question: data.question || prev.question,
+              //     subject: data.subject || prev.subject,
+              //     topic: data.topic || prev.topic,
+              //     options: data.options?.length ? data.options : prev.options,
+              //   }));
+              // } else 
+              
+              if (data.type === "complete" && data.id) {
+                console.log("✅ [STREAMING] Setting question with:", data);
+                setCurrentQuestion({
+                  id: data.id,
+                  question: data.question,
+                  options: data.options,
+                  subject: data.subject,
+                  topic: data.topic,
+                  difficulty: data.difficulty,
+                });
+                questionReceived = true;
+                setIsStreaming(false);
+              }
+            } catch (parseError) {
+              console.warn("Failed to parse SSE data:", parseError);
+            }
+          }
+        }
+      }
+
+      // If streaming finished but we didn't get a complete question, fallback
+      if (!questionReceived) {
+        console.log("⚠️ Streaming completed but no question received, using fallback");
+        throw new Error("No complete question received from stream");
+      }
+
+    } catch (error) {
+      // Silently try fallback - don't log error yet since fallback might succeed
+      console.log("🔄 Attempting fallback to non-streaming API...");
+      
+      // Fallback to non-streaming API
+      try {
+        const response = await fetch("/api/mock-tests/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            examId,
+            examName: exam?.name,
+            difficulty: session?.difficulty || "Medium",
+            sessionId,
+          }),
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          console.log("✅ [FALLBACK] Setting question with:", data.question);
+          setCurrentQuestion(data.question);
+          setIsStreaming(false); // Important: reset streaming state
+          questionReceived = true;
+        } else {
+          // Only show error if fallback also failed
+          console.error("❌ Fallback failed:", data);
+          alert("Failed to generate question");
+        }
+      } catch (fallbackError) {
+        // Only show error if fallback also failed
+        console.error("❌ Fallback error:", fallbackError);
         alert("Failed to generate question");
       }
-    } catch (error) {
-      console.error("Error generating question:", error);
-      alert("Failed to generate question");
     } finally {
-      setIsGenerating(false);
+      isGeneratingRef.current = false;
+      setIsStreaming(false); // Always reset streaming state
     }
-  }, [examId, exam.name, session, sessionId]);
+  }, [examId, exam, session, sessionId]);
 
   const advanceToNextQuestion = useCallback(() => {
     if (nextQuestion) {
@@ -109,24 +251,31 @@ export default function MockTestInterfacePage({
       setSelectedAnswer(null);
       setFeedback(null);
       setShowExplanation(false);
-      setQuestionStartTime(Date.now());
+      questionStartTimeRef.current = Date.now();
       setAutoAdvanceTimer(15);
+      setQuestionNumber(prev => prev + 1);
     }
   }, [nextQuestion]);
 
-  // Load session details
+  // Load session on mount
   useEffect(() => {
-    loadSession();
+    questionStartTimeRef.current = Date.now();
+    const id = setTimeout(() => {
+      void loadSession();
+    }, 0);
+    return () => clearTimeout(id);
   }, [loadSession]);
 
-  // Generate first question
+  // Generate first question - with duplicate prevention
   useEffect(() => {
-    if (session && !currentQuestion && !nextQuestion) {
-      generateNewQuestion();
+    if (session && !currentQuestion && !isStreaming && !hasGeneratedFirstQuestion.current) {
+      hasGeneratedFirstQuestion.current = true;
+      console.log("🚀 Generating first question");
+      generateQuestionWithStreaming();
     }
-  }, [session, currentQuestion, nextQuestion, generateNewQuestion]);
+  }, [session, currentQuestion, isStreaming, generateQuestionWithStreaming]);
 
-  // Auto-advance timer when explanation is shown
+  // Auto-advance timer
   useEffect(() => {
     if (showExplanation && autoAdvanceTimer > 0) {
       const timer = setTimeout(() => {
@@ -134,8 +283,8 @@ export default function MockTestInterfacePage({
       }, 1000);
       return () => clearTimeout(timer);
     } else if (showExplanation && autoAdvanceTimer === 0 && nextQuestion) {
-      // Auto-advance to next question
-      advanceToNextQuestion();
+      const id = setTimeout(() => advanceToNextQuestion(), 0);
+      return () => clearTimeout(id);
     }
   }, [showExplanation, autoAdvanceTimer, nextQuestion, advanceToNextQuestion]);
 
@@ -143,7 +292,7 @@ export default function MockTestInterfacePage({
     if (!selectedAnswer || !currentQuestion) return;
 
     setIsSubmitting(true);
-    const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000);
+    const timeSpent = computeElapsedSeconds(questionStartTimeRef.current);
 
     try {
       const response = await fetch("/api/mock-tests/submit", {
@@ -165,7 +314,6 @@ export default function MockTestInterfacePage({
           explanation: data.explanation,
         });
         setShowExplanation(true);
-        // Update session stats
         setSession((prev) => prev ? ({
           ...prev,
           totalQuestions: data.stats.totalQuestions,
@@ -184,11 +332,16 @@ export default function MockTestInterfacePage({
     }
   };
 
-  // Generate next question in background while user reads explanation
+  // Background generation with duplicate prevention
   const generateNextQuestionInBackground = async () => {
-    if (isGeneratingNext || nextQuestion) return;
+    if (nextQuestion || isBackgroundGenerationInProgress.current) {
+      console.log("⚠️ Background generation skipped - already have next question or in progress");
+      return;
+    }
     
-    setIsGeneratingNext(true);
+    isBackgroundGenerationInProgress.current = true;
+    console.log("🔄 Starting background generation...");
+    
     try {
       const response = await fetch("/api/mock-tests/generate", {
         method: "POST",
@@ -209,7 +362,7 @@ export default function MockTestInterfacePage({
     } catch (error) {
       console.error("Error pre-loading next question:", error);
     } finally {
-      setIsGeneratingNext(false);
+      isBackgroundGenerationInProgress.current = false;
     }
   };
 
@@ -220,6 +373,103 @@ export default function MockTestInterfacePage({
       </div>
     );
   }
+
+  // Skeleton question card while streaming
+  const renderSkeletonQuestion = () => (
+    <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-sm">
+      {/* Question Header */}
+      <div className="flex items-start justify-between mb-6">
+        <div className="flex-1">
+          {/* Subject and Topic Badges - streaming */}
+          <div className="flex items-center gap-2 mb-3">
+            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold transition-all duration-300 ${
+              streamedContent.subject 
+                ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300" 
+                : "bg-gray-200 dark:bg-gray-700 animate-pulse w-24 h-6"
+            }`}>
+              {streamedContent.subject ? `📚 ${streamedContent.subject}` : ""}
+            </span>
+            <span className="text-gray-400">→</span>
+            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium transition-all duration-300 ${
+              streamedContent.topic 
+                ? "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300" 
+                : "bg-gray-200 dark:bg-gray-700 animate-pulse w-32 h-6"
+            }`}>
+              {streamedContent.topic ? `📖 ${streamedContent.topic}` : ""}
+            </span>
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            Question #{questionNumber}
+          </h2>
+        </div>
+        <Sparkles className="h-8 w-8 text-purple-600 animate-pulse" />
+      </div>
+
+      {/* Question Text - streaming with typewriter effect */}
+      <div className="mb-8 p-6 rounded-lg bg-gray-50 dark:bg-gray-700/50 min-h-[100px]">
+        {streamedContent.question ? (
+          <div className="prose prose-sm dark:prose-invert max-w-none text-lg">
+            <ReactMarkdown
+              remarkPlugins={[remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+            >
+              {streamedContent.question}
+            </ReactMarkdown>
+            <span className="inline-block w-2 h-5 ml-1 bg-purple-600 animate-pulse" />
+          </div>
+        ) : (
+          <div className="space-y-3 animate-pulse">
+            <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-full" />
+            <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-5/6" />
+            <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-4/6" />
+          </div>
+        )}
+      </div>
+
+      {/* Options - streaming */}
+      <div className="space-y-3 mb-8">
+        {[0, 1, 2, 3].map((index) => {
+          const option = streamedContent.options[index];
+          const optionLetter = String.fromCharCode(65 + index);
+          
+          return (
+            <div
+              key={index}
+              className={`w-full text-left p-4 rounded-lg border-2 transition-all duration-300 ${
+                option 
+                  ? "border-gray-200 dark:border-gray-700" 
+                  : "border-gray-200 dark:border-gray-700 animate-pulse"
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-semibold bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                  {optionLetter}
+                </div>
+                {option ? (
+                  <div className="flex-1 prose prose-sm dark:prose-invert">
+                    <ReactMarkdown
+                      remarkPlugins={[remarkMath]}
+                      rehypePlugins={[rehypeKatex]}
+                    >
+                      {option}
+                    </ReactMarkdown>
+                  </div>
+                ) : (
+                  <div className="flex-1 h-4 bg-gray-300 dark:bg-gray-600 rounded" />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Loading indicator */}
+      <div className="flex items-center justify-center gap-2 text-purple-600">
+        <Sparkles className="h-5 w-5 animate-pulse" />
+        <span className="text-sm font-medium">AI is crafting your question...</span>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -254,24 +504,13 @@ export default function MockTestInterfacePage({
       </div>
 
       {/* Question Card */}
-      {isGenerating ? (
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-12 shadow-sm">
-          <div className="flex flex-col items-center justify-center gap-4">
-            <Sparkles className="h-12 w-12 text-purple-600 animate-pulse" />
-            <p className="text-lg font-medium text-gray-900 dark:text-gray-100">
-              Generating your next question...
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              AI is creating a unique question just for you
-            </p>
-          </div>
-        </div>
+      {isStreaming ? (
+        renderSkeletonQuestion()
       ) : currentQuestion ? (
         <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-8 shadow-sm">
           {/* Question Header */}
           <div className="flex items-start justify-between mb-6">
             <div className="flex-1">
-              {/* Subject and Topic Badges */}
               <div className="flex items-center gap-2 mb-3">
                 <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
                   📚 {currentQuestion.subject}
@@ -282,7 +521,7 @@ export default function MockTestInterfacePage({
                 </span>
               </div>
               <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                Question #{session.totalQuestions + 1}
+                Question #{questionNumber}
               </h2>
             </div>
             <Brain className="h-8 w-8 text-purple-600" />
@@ -366,7 +605,7 @@ export default function MockTestInterfacePage({
             <button
               onClick={handleSubmitAnswer}
               disabled={!selectedAnswer || isSubmitting}
-              className="w-full rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 text-lg font-semibold text-white hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 text-lg font-semibold text-white hover:opacity-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {isSubmitting ? "Submitting..." : "Submit Answer"}
             </button>
@@ -415,38 +654,22 @@ export default function MockTestInterfacePage({
                 </div>
               </div>
 
-              {/* Auto-advance UI */}
+              {/* Next Question Button - always enabled, triggers streaming */}
               <div className="space-y-3">
-                {/* Background loading indicator */}
-                {isGeneratingNext && (
-                  <div className="flex items-center justify-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                    <Sparkles className="h-4 w-4 animate-pulse text-purple-600" />
-                    <span>Preparing next question in background...</span>
-                  </div>
-                )}
-                
-                {/* Auto-advance button with timer */}
                 <button
-                  onClick={advanceToNextQuestion}
-                  disabled={!nextQuestion}
-                  className="w-full rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 text-lg font-semibold text-white hover:from-purple-700 hover:to-pink-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => {
+                    // Reset states and trigger streaming for next question
+                    setCurrentQuestion(null);
+                    setSelectedAnswer(null);
+                    setFeedback(null);
+                    setShowExplanation(false);
+                    setQuestionNumber(prev => prev + 1);
+                    generateQuestionWithStreaming();
+                  }}
+                  className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 text-lg font-semibold text-white hover:opacity-95 transition-all cursor-pointer"
                 >
-                  {nextQuestion ? (
-                    autoAdvanceTimer > 0 ? (
-                      `Next Question (Auto-advancing in ${autoAdvanceTimer}s) →`
-                    ) : (
-                      "Next Question →"
-                    )
-                  ) : (
-                    "Loading Next Question..."
-                  )}
+                  Next Question →
                 </button>
-                
-                {nextQuestion && autoAdvanceTimer > 0 && (
-                  <p className="text-xs text-center text-gray-500 dark:text-gray-400">
-                    💡 Click to skip the wait, or it will auto-advance
-                  </p>
-                )}
               </div>
             </div>
           )}

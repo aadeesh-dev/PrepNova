@@ -63,7 +63,7 @@ export function SellerReviewList({ reviews, currentUserId }: SellerReviewListPro
           <div className="flex items-start justify-between">
             <div className="flex items-start gap-4 flex-1">
               {/* User Avatar */}
-              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-600 to-purple-600 flex-shrink-0">
+              <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0" style={{ background: 'linear-gradient(to bottom right, rgb(var(--accent-rgb)), rgb(var(--accent-lighter-rgb)))' }}>
                 {review.user.image ? (
                   <Image
                     src={review.user.image}

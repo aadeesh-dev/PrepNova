@@ -41,10 +41,6 @@ export default function ProgressPage() {
   const [loading, setLoading] = useState(true);
   const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    fetchAllData();
-  }, []);
-
   const fetchAllData = async () => {
     try {
       const [overviewRes, examRes, subjectRes] = await Promise.all([
@@ -68,6 +64,13 @@ export default function ProgressPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void fetchAllData();
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
 
   const toggleSubject = (subject: string) => {
     const newExpanded = new Set(expandedSubjects);
@@ -111,24 +114,24 @@ export default function ProgressPage() {
   if (!overview || overview.totalQuestions === 0) {
     return (
       <div className="space-y-6">
-        <div className="rounded-lg bg-gradient-to-r from-green-600 to-teal-600 p-8 text-white shadow-lg">
-          <h1 className="text-4xl font-bold">My Progress</h1>
-          <p className="mt-2 text-green-100">
+        <div className="rounded-3xl bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/70 dark:from-[#0f1326] dark:via-[#111226] dark:to-[#0c1b1d] border border-blue-200/70 dark:border-white/[0.09] p-8 shadow-sm">
+          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white">My Progress</h1>
+          <p className="mt-2 text-gray-600 dark:text-zinc-300">
             Track your performance and see how you&apos;re improving
           </p>
         </div>
         
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-12 text-center">
+        <div className="rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#0f101d]/95 p-12 text-center">
           <Brain className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
             No Progress Data Yet
           </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
+          <p className="text-gray-600 dark:text-zinc-400 mb-6">
             Start taking mock tests to see your progress and analytics here!
           </p>
           <Link
             href="/dashboard/mock-tests"
-            className="inline-block rounded-lg bg-purple-600 px-6 py-3 text-white hover:bg-purple-700 transition-colors"
+            className="inline-block rounded-full bg-gradient-to-r from-blue-600 to-violet-600 px-6 py-3 font-semibold text-white hover:opacity-95 transition-all"
           >
             Take Your First Mock Test
           </Link>
@@ -140,9 +143,9 @@ export default function ProgressPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-lg bg-gradient-to-r from-green-600 to-teal-600 p-8 text-white shadow-lg">
-        <h1 className="text-4xl font-bold">My Progress</h1>
-        <p className="mt-2 text-green-100">
+      <div className="rounded-3xl bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/70 dark:from-[#0f1326] dark:via-[#111226] dark:to-[#0c1b1d] border border-blue-200/70 dark:border-white/[0.09] p-8 shadow-sm">
+        <h1 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white">My Progress</h1>
+        <p className="mt-2 text-gray-600 dark:text-zinc-300">
           Track your performance and see how you&apos;re improving
         </p>
       </div>

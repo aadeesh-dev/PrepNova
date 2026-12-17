@@ -79,7 +79,10 @@ export default function SessionReviewPage({
   }, [sessionId]);
 
   useEffect(() => {
-    fetchSessionDetails();
+    const id = setTimeout(() => {
+      void fetchSessionDetails();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchSessionDetails]);
 
   const formatTime = (seconds: number) => {
@@ -127,18 +130,24 @@ export default function SessionReviewPage({
       </Link>
 
       {/* Session Header */}
-      <div className="rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 p-8 text-white shadow-lg">
-        <div className="flex items-start justify-between">
+      <div className="rounded-3xl bg-gradient-to-br from-blue-50 via-indigo-50/70 to-emerald-50/70 dark:from-[#0f1326] dark:via-[#111226] dark:to-[#0c1b1d] border border-blue-200/70 dark:border-white/[0.09] p-8 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold">{exam.name} - Session Review</h1>
-            <p className="text-purple-100 mt-2">{exam.fullName}</p>
-            <p className="text-sm text-purple-200 mt-1">
+            <h1 className="text-3xl font-black text-gray-900 dark:text-white">
+              {exam.name} - Session Review
+            </h1>
+            <p className="text-blue-600 dark:text-blue-400 font-medium mt-1.5">{exam.fullName}</p>
+            <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">
               Attempted {formatDistanceToNow(new Date(session.startedAt), { addSuffix: true })}
             </p>
           </div>
-          <div className="text-right">
-            <div className="text-5xl font-bold">{Math.round(parseFloat(session.score))}%</div>
-            <div className="text-purple-100">Overall Score</div>
+          <div className="sm:text-right">
+            <div className="text-5xl font-black text-emerald-600 dark:text-emerald-400">
+              {Math.round(parseFloat(session.score))}%
+            </div>
+            <div className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-zinc-400">
+              Overall Score
+            </div>
           </div>
         </div>
       </div>

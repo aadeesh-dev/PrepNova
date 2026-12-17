@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getCart } from "@/lib/marketplace/actions";
 import { CheckoutForm } from "@/components/marketplace/CheckoutForm";
 import { redirect } from "next/navigation";
@@ -7,7 +9,8 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
-export default async function CheckoutPage() {
+async function CheckoutContent() {
+  await connection();
   const session = await auth();
   if (!session?.user?.email) {
     redirect("/dashboard");
@@ -41,7 +44,7 @@ export default async function CheckoutPage() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Checkout Form */}
         <div className="lg:col-span-2">
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+          <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-6">
               Shipping Information
             </h2>
@@ -51,7 +54,7 @@ export default async function CheckoutPage() {
 
         {/* Order Summary */}
         <div className="lg:col-span-1">
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 sticky top-6">
+          <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-6 sticky top-6">
             <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               Order Summary
             </h2>
@@ -82,7 +85,7 @@ export default async function CheckoutPage() {
               ))}
             </div>
 
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
+            <div className="border-t border-gray-200 dark:border-gray-800 pt-4 space-y-2">
               <div className="flex justify-between text-gray-600 dark:text-gray-400">
                 <span>Subtotal</span>
                 <span>₹{total.toLocaleString()}</span>
@@ -91,7 +94,7 @@ export default async function CheckoutPage() {
                 <span>Shipping</span>
                 <span className="text-green-600 dark:text-green-400">FREE</span>
               </div>
-              <div className="border-t border-gray-200 dark:border-gray-700 pt-2">
+              <div className="border-t border-gray-200 dark:border-gray-800 pt-2">
                 <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-gray-100">
                   <span>Total</span>
                   <span>₹{total.toLocaleString()}</span>
@@ -102,5 +105,20 @@ export default async function CheckoutPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6 animate-pulse">
+          <div className="h-9 w-40 rounded-xl bg-gray-200 dark:bg-gray-800" />
+          <div className="h-80 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+        </div>
+      }
+    >
+      <CheckoutContent />
+    </Suspense>
   );
 }

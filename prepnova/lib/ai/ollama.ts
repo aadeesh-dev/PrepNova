@@ -36,8 +36,7 @@ export class OllamaProvider {
       ];
 
       // Add user message with optional images
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const userMessage: any = {
+      const userMessage: { role: string; content: string; images?: string[] } = {
         role: 'user',
         content: prompt,
       };
@@ -91,7 +90,8 @@ export class OllamaProvider {
     try {
       await this.ollama.list();
       return true;
-    } catch {
+    } catch (error) {
+      console.error(`❌ Ollama connection failed (${this.baseUrl}):`, error);
       return false;
     }
   }

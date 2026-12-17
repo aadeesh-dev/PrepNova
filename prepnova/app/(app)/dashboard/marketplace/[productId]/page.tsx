@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getProduct } from "@/lib/marketplace/actions";
 import { getProductReviews, getProductRating } from "@/lib/marketplace/review-actions";
 import { notFound } from "next/navigation";
@@ -6,13 +8,13 @@ import { ReviewForm } from "@/components/marketplace/ReviewForm";
 import { ReviewList } from "@/components/marketplace/ReviewList";
 import { Star } from "lucide-react";
 import { auth } from "@/auth";
-import type { ProductWithSeller } from "@/lib/types/marketplace";
 
-export default async function ProductDetailPage({
+async function ProductDetailContent({
   params,
 }: {
   params: Promise<{ productId: string }>;
 }) {
+  await connection();
   const { productId } = await params;
   const [product, reviews, ratingData, session] = await Promise.all([
     getProduct(productId),
@@ -27,7 +29,7 @@ export default async function ProductDetailPage({
 
   return (
     <div className="space-y-8">
-      <ProductDetailClient product={product as unknown as ProductWithSeller} />
+      <ProductDetailClient product={product} />
 
       {/* Reviews Section */}
       <div className="border-t border-gray-200 dark:border-gray-700 pt-8">
@@ -69,5 +71,24 @@ export default async function ProductDetailPage({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProductDetailPage({
+  params,
+}: {
+  params: Promise<{ productId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6 animate-pulse">
+          <div className="h-96 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+          <div className="h-48 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+        </div>
+      }
+    >
+      <ProductDetailContent params={params} />
+    </Suspense>
   );
 }

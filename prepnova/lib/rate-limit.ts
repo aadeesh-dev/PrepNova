@@ -1,13 +1,12 @@
-/**
- * Rate Limiting Utility
- * 
- * Implements in-memory rate limiting for API routes.
- * In production, consider using Redis or a dedicated rate limiting service.
- */
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
+import { logger } from "./logger";
+
+// ── In-memory rate limiter (used by PrepNova exam/chat endpoints) ────────────
 
 interface RateLimitConfig {
-  interval: number; // Time window in milliseconds
-  maxRequests: number; // Maximum requests allowed in the interval
+  interval: number;
+  maxRequests: number;
 }
 
 interface RateLimitEntry {
@@ -15,10 +14,8 @@ interface RateLimitEntry {
   resetTime: number;
 }
 
-// In-memory store for rate limiting
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
-// Cleanup old entries every 5 minutes
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of rateLimitStore.entries()) {
@@ -28,34 +25,13 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
-/**
- * Rate limit configurations for different endpoints
- */
 export const RATE_LIMITS = {
-  chat: { interval: 60 * 1000, maxRequests: 10 }, // 10 requests per minute
-  mockTestGenerate: { interval: 60 * 1000, maxRequests: 5 }, // 5 requests per minute
-  predictorAnalyze: { interval: 60 * 1000, maxRequests: 3 }, // 3 requests per minute
-  default: { interval: 60 * 1000, maxRequests: 20 }, // 20 requests per minute
+  chat: { interval: 60 * 1000, maxRequests: 15 },
+  mockTestGenerate: { interval: 60 * 1000, maxRequests: 8 },
+  predictorAnalyze: { interval: 60 * 1000, maxRequests: 5 },
+  default: { interval: 60 * 1000, maxRequests: 30 },
 } as const;
 
-/**
- * Check if a request should be rate limited
- * 
- * @param identifier - Unique identifier (e.g., user ID or IP address)
- * @param config - Rate limit configuration
- * @returns Object with allowed status and remaining requests
- * 
- * @example
- * ```ts
- * const { allowed, remaining, resetTime } = checkRateLimit(userId, RATE_LIMITS.chat);
- * if (!allowed) {
- *   return NextResponse.json(
- *     { error: "Too many requests", resetTime },
- *     { status: 429 }
- *   );
- * }
- * ```
- */
 export function checkRateLimit(
   identifier: string,
   config: RateLimitConfig
@@ -68,7 +44,6 @@ export function checkRateLimit(
   const entry = rateLimitStore.get(identifier);
 
   if (!entry || entry.resetTime < now) {
-    // First request or expired window
     const resetTime = now + config.interval;
     rateLimitStore.set(identifier, { count: 1, resetTime });
     return {
@@ -79,7 +54,6 @@ export function checkRateLimit(
   }
 
   if (entry.count >= config.maxRequests) {
-    // Rate limit exceeded
     return {
       allowed: false,
       remaining: 0,
@@ -87,7 +61,6 @@ export function checkRateLimit(
     };
   }
 
-  // Increment count
   entry.count++;
   rateLimitStore.set(identifier, entry);
 
@@ -98,14 +71,6 @@ export function checkRateLimit(
   };
 }
 
-/**
- * Get rate limit identifier from request
- * Uses user ID if authenticated, otherwise falls back to IP address
- * 
- * @param userId - Authenticated user ID (optional)
- * @param request - Next.js request object
- * @returns Unique identifier for rate limiting
- */
 export function getRateLimitIdentifier(
   userId: string | undefined,
   request: Request
@@ -113,9 +78,76 @@ export function getRateLimitIdentifier(
   if (userId) {
     return `user:${userId}`;
   }
-
-  // Fallback to IP address
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = forwarded ? forwarded.split(",")[0] : "unknown";
   return `ip:${ip}`;
+}
+
+// ── Distributed Upstash Redis limiters (HackBoiler security stack) ──────────
+
+const redis =
+  process.env.UPSTASH_REDIS_REST_URL &&
+  process.env.UPSTASH_REDIS_REST_TOKEN &&
+  process.env.LOAD_TESTING !== "true"
+    ? new Redis({
+        url: process.env.UPSTASH_REDIS_REST_URL,
+        token: process.env.UPSTASH_REDIS_REST_TOKEN,
+      })
+    : null;
+
+export const serverActionLimiter = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, "10 s"),
+      analytics: true,
+      prefix: "ratelimit:server-action",
+    })
+  : null;
+
+export const chatLimiter = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, "60 s"),
+      analytics: true,
+      prefix: "ratelimit:chat",
+    })
+  : null;
+
+export const swarmLimiter = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(3, "30 s"),
+      analytics: true,
+      prefix: "ratelimit:swarm",
+    })
+  : null;
+
+export const authLimiter = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(5, "15 m"),
+      analytics: true,
+      prefix: "ratelimit:auth",
+    })
+  : null;
+
+export async function checkDistributedRateLimit(
+  identifier: string,
+  limiter: Ratelimit | null,
+  options?: { failClosed?: boolean }
+): Promise<{ success: boolean; limit: number; remaining: number; reset: number }> {
+  if (!limiter) {
+    return { success: true, limit: 999, remaining: 999, reset: 0 };
+  }
+
+  try {
+    const { success, limit, remaining, reset } = await limiter.limit(identifier);
+    return { success, limit, remaining, reset };
+  } catch (error) {
+    if (options?.failClosed) {
+      logger.error("Rate limiter Redis failure on auth-critical route — failing closed", error, { identifier });
+      return { success: false, limit: 0, remaining: 0, reset: 0 };
+    }
+    return { success: true, limit: 0, remaining: 0, reset: 0 };
+  }
 }

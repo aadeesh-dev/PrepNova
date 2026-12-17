@@ -35,7 +35,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       href={`/dashboard/marketplace/${product.id}`}
-      className="group block rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden hover:shadow-lg transition-all duration-200"
+      className="group block rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-sm hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-all duration-200"
     >
       {/* Product Image */}
       <div className="relative h-48 bg-gray-100 dark:bg-gray-700 overflow-hidden">
@@ -60,7 +60,7 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* Product Info */}
       <div className="p-4">
         <div className="mb-2">
-          <span className="text-xs font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/30 px-2 py-1 rounded-full">
+          <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-1 rounded-full">
             {product.category}
           </span>
         </div>
@@ -82,7 +82,8 @@ export function ProductCard({ product }: ProductCardProps) {
             onClick={handleAddToCart}
             disabled={product.stock === 0 || isAdding}
             size="sm"
-            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:opacity-50"
+            className="rounded-xl text-white shadow-sm hover:opacity-95 disabled:opacity-50"
+            style={{ background: "linear-gradient(to right, rgb(var(--accent-rgb)), rgb(var(--accent-lighter-rgb)))" }}
           >
             {isAdding ? (
               "Adding..."

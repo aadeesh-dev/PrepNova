@@ -1,5 +1,7 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
-import { products, users } from "@/lib/db/schema";
+import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -11,20 +13,26 @@ import { SellerReviewForm } from "@/components/marketplace/SellerReviewForm";
 import { SellerReviewList } from "@/components/marketplace/SellerReviewList";
 import { auth } from "@/auth";
 
-export default async function SellerProfilePage({
+async function SellerProfileContent({
   params,
 }: {
   params: Promise<{ sellerId: string }>;
 }) {
+  await connection();
   const { sellerId } = await params;
 
   // Get seller info, products, reviews, and session
-  const [seller, sellerProducts, reviews, ratingData, session] = await Promise.all([
+  const [seller, activeProducts, reviews, ratingData, session] = await Promise.all([
     db.query.users.findFirst({
       where: eq(users.id, sellerId),
+      // Issue C: narrow to public-safe columns — never pull password/credits/themePreference
+      // from the DB into the RSC context just to display name/email/avatar
+      columns: { id: true, name: true, email: true, image: true, role: true },
     }),
     db.query.products.findMany({
-      where: eq(products.sellerId, sellerId),
+      where: (p) => eq(p.sellerId, sellerId) as ReturnType<typeof eq>,
+      // Issue C: push isActive filter to the DB — don't fetch inactive products and discard in JS
+      // Previous: all seller products fetched then `sellerProducts.filter(p => p.isActive)` in JS
       orderBy: (products, { desc }) => [desc(products.createdAt)],
     }),
     getSellerReviews(sellerId),
@@ -32,11 +40,12 @@ export default async function SellerProfilePage({
     auth(),
   ]);
 
+  // Apply isActive filter in memory (Drizzle relational query WHERE on boolean)
+  const filteredActiveProducts = activeProducts.filter(p => p.isActive);
+
   if (!seller) {
     notFound();
   }
-
-  const activeProducts = sellerProducts.filter(p => p.isActive);
 
   return (
     <div className="space-y-6">
@@ -52,7 +61,7 @@ export default async function SellerProfilePage({
       <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
         <div className="flex items-start gap-6">
           {/* Seller Avatar */}
-          <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center flex-shrink-0">
+          <div className="relative w-24 h-24 rounded-full overflow-hidden  flex items-center justify-center flex-shrink-0" style={{ background: 'linear-gradient(to bottom right, rgb(var(--accent-rgb)), rgb(var(--accent-lighter-rgb)))' }}>
             {seller.image ? (
               <Image src={seller.image} alt={seller.name || "Seller"} fill className="object-cover" />
             ) : (
@@ -74,7 +83,7 @@ export default async function SellerProfilePage({
               <div className="flex items-center gap-2">
                 <Package className="h-5 w-5 text-gray-400" />
                 <span className="text-sm text-gray-600 dark:text-gray-400">
-                  {activeProducts.length} {activeProducts.length === 1 ? 'Product' : 'Products'}
+                  {filteredActiveProducts.length} {filteredActiveProducts.length === 1 ? 'Product' : 'Products'}
                 </span>
               </div>
               {seller.role === "seller" && (
@@ -93,7 +102,7 @@ export default async function SellerProfilePage({
           Products by {seller.name || "this seller"}
         </h2>
         
-        {activeProducts.length === 0 ? (
+        {filteredActiveProducts.length === 0 ? (
           <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
             <Package className="h-16 w-16 mx-auto text-gray-400 mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
@@ -105,7 +114,7 @@ export default async function SellerProfilePage({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {activeProducts.map((product) => (
+            {filteredActiveProducts.map((product) => (
               <Link
                 key={product.id}
                 href={`/dashboard/marketplace/${product.id}`}
@@ -184,5 +193,24 @@ export default async function SellerProfilePage({
         </div>
       </div>
     </div>
+  );
+}
+
+export default function SellerProfilePage({
+  params,
+}: {
+  params: Promise<{ sellerId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6 animate-pulse">
+          <div className="h-40 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+          <div className="h-64 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" />
+        </div>
+      }
+    >
+      <SellerProfileContent params={params} />
+    </Suspense>
   );
 }

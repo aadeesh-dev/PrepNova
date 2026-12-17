@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { productReviews } from "@/lib/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count, avg } from "drizzle-orm";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 
@@ -66,21 +66,20 @@ export async function addProductReview(
 // Get average rating for a product
 export async function getProductRating(productId: string) {
   try {
-    const reviews = await db.query.productReviews.findMany({
-      where: eq(productReviews.productId, productId),
-      columns: {
-        rating: true,
-      },
-    });
+    const result = await db
+      .select({
+        count: count(),
+        average: avg(productReviews.rating),
+      })
+      .from(productReviews)
+      .where(eq(productReviews.productId, productId));
 
-    if (reviews.length === 0) {
-      return { average: 0, count: 0 };
-    }
+    const { count: reviewCount, average: averageRating } = result[0];
 
-    const sum = reviews.reduce((acc, review) => acc + review.rating, 0);
-    const average = sum / reviews.length;
-
-    return { average, count: reviews.length };
+    return {
+      average: averageRating ? Number(averageRating) : 0,
+      count: Number(reviewCount),
+    };
   } catch (error) {
     console.error("Error getting product rating:", error);
     return { average: 0, count: 0 };
