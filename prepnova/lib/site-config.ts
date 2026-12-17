@@ -6,7 +6,7 @@ export const APP_VERSION: string =
 export const APP_VERSION_LABEL = `v${APP_VERSION}`;
 
 export const APP_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "https://prepnova.vercel.app";
+  process.env.NEXT_PUBLIC_APP_URL ?? "https://prepnova-sigma.vercel.app";
 
 export const AUTHOR = {
   name: "Aadeesh Jain",
