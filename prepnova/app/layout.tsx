@@ -40,9 +40,11 @@ export const metadata: Metadata = {
     "Built on HackBoiler & 2nd Runner-Up at IIT Delhi AI VidyaSetu 1.0. Free AI mock tests, offline Ollama tutoring, rank prediction, and multi-agent study tools for JEE, NEET, CLAT & rural learners.",
   authors: [{ name: "Aadeesh Jain", url: "https://github.com/aadeesh-dev" }],
   creator: "Aadeesh Jain",
-  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
-    : undefined,
+  verification: {
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ??
+      "GM2HwmrlqMTPUlYhiXje3B7o2EP4cnMCV3A8F-agnlI",
+  },
 };
 
 export default function RootLayout({
